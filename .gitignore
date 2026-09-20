@@ -1,0 +1,41 @@
+# Python virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Scratch space. NOTE: training code must never live here - the previous
+# training script was git-ignored, which made the shipped models
+# unreproducible. Training lives in src/canborrow/training/.
+scratch/
+
+# Large data. Track with git-lfs or fetch from source; do not commit 24 MB
+# of CSV. Remove the existing copy from history with:
+#   git rm --cached Loan_default.csv
+Loan_default.csv
+
+# Model artifacts and runtime logs. Versioned bundles are build outputs;
+# publish them to a registry or object store, not to git.
+artifacts/
+*.pkl
+*.joblib
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/

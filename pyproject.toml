@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "canborrow"
+version = "2.0.0"
+description = "Loan default risk scoring: calibrated models, versioned thresholds, auditable artifacts"
+requires-python = ">=3.11"
+
+# Pinned, not floated. The previous requirements file used `>=` throughout,
+# which is how scikit-learn 1.6.1 artifacts ended up being deserialized under
+# 1.9.0 and raising InconsistentVersionWarning in production.
+dependencies = [
+    "flask==3.1.3",
+    "flask-cors==6.0.5",
+    "numpy==2.5.2",
+    "pandas==3.0.5",
+    "scikit-learn==1.9.0",
+    "scipy==1.18.0",
+    "lightgbm==4.7.0",
+    "joblib==1.5.3",
+    "waitress==3.0.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==8.3.4",
+    "pytest-cov==6.0.0",
+    "ruff==0.9.6",
+]
+
+[project.scripts]
+canborrow-train = "canborrow.training.train:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+filterwarnings = [
+    "error::sklearn.exceptions.InconsistentVersionWarning",
+]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM"]
+ignore = [
+    # `X_train` / `X` for a feature matrix is the universal convention in this
+    # domain; renaming to snake_case would make the code harder to read, not easier.
+    "N803",
+    "N806",
+    # `PolicyViolation` reads better than `PolicyViolationError` at call sites.
+    "N818",
+]

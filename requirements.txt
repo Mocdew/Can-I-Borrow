@@ -1,0 +1,11 @@
+# Exact pins. Floating ranges are how sklearn 1.6.1 artifacts ended up loading
+# under 1.9.0. Regenerate with `uv pip compile pyproject.toml` after a bump.
+flask==3.1.3
+flask-cors==6.0.5
+numpy==2.5.2
+pandas==3.0.5
+scikit-learn==1.9.0
+scipy==1.18.0
+lightgbm==4.7.0
+joblib==1.5.3
+waitress==3.0.2
