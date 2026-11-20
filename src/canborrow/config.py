@@ -12,7 +12,12 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DATA_PATH = Path(os.environ.get("CANBORROW_DATA", PROJECT_ROOT / "Loan_default.csv"))
+#: Training data. Defaults to the synthetic Nigerian loan book produced by
+#: `python -m canborrow.synthetic_ng`; point CANBORROW_DATA at a real Nigerian
+#: loan book (same columns, amounts in Naira) to replace it.
+DATA_PATH = Path(
+    os.environ.get("CANBORROW_DATA", PROJECT_ROOT / "data" / "nigeria_loans_synthetic.csv")
+)
 ARTIFACT_ROOT = Path(os.environ.get("CANBORROW_ARTIFACTS", PROJECT_ROOT / "artifacts"))
 SCORE_LOG_PATH = Path(
     os.environ.get("CANBORROW_SCORE_LOG", PROJECT_ROOT / "artifacts" / "scores.jsonl")

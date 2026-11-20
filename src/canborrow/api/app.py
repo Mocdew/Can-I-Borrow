@@ -185,7 +185,8 @@ def create_app(serving: config.ServingConfig | None = None) -> Flask:
                 "dataset_summary": dataset_summary,
                 "excluded_features": {
                     "features": list(policy.EXCLUDED_FROM_MODEL),
-                    "reason": "Prohibited bases under ECOA / Regulation B",
+                    "reason": "Excluded under Nigerian fair-treatment rules "
+                    "(CBN consumer protection, FCCPA 2018, Constitution s.42)",
                 },
             }
         )

@@ -1,8 +1,14 @@
 # Can I borrow.ai
 
-Consumer loan default risk scoring: calibrated probability estimates, a cost-tuned
-decision threshold, and per-applicant adverse-action reason codes derived from model
-attributions.
+Consumer loan default risk scoring for Nigerian borrowers: calibrated probability
+estimates, a cost-tuned decision threshold, and per-applicant reason codes derived from
+model attributions. All amounts are in Naira (₦).
+
+> **Demonstration data.** The default model is trained on a *synthetic* Nigerian loan book
+> (see [Nigerian dataset](#nigerian-dataset)). It reflects Nigerian incomes, interest
+> rates, loan purposes and employment types, but its default outcomes come from stated
+> assumptions, not real repayment history. Retrain on a lender's real loan book before
+> using it for any lending decision.
 
 The system comprises a training pipeline that produces versioned, auditable model
 artifacts, a Flask service that scores applications against a promoted artifact, and a
@@ -20,6 +26,7 @@ any deployment decision.
 
 ## Contents
 
+- [Nigerian dataset](#nigerian-dataset)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -35,6 +42,30 @@ any deployment decision.
 - [Development](#development)
 - [Deployment](#deployment)
 - [License](#license)
+
+---
+
+## Nigerian dataset
+
+`src/canborrow/synthetic_ng.py` generates the training data. Each field is in the
+original schema, with Nigerian values:
+
+| Field | Nigerian version |
+| --- | --- |
+| `Income`, `LoanAmount` | Naira. Monthly income is floored near the ₦70,000 minimum wage; medians by employment range from about ₦210,000 (traders/artisans) to ₦420,000 (self-employed) a month |
+| `InterestRate` | Annual %. Bank consumer loans around 25–35%; small, short loans from microfinance and digital lenders far higher (up to ~130%) |
+| `LoanTerm` | Mostly short (1–24 months); car loans up to 48 months; housing loans 5–20 years |
+| `CreditScore` | 300–850 bureau score (CRC, FirstCentral, CreditRegistry), centred low because many applicants have thin files |
+| `Education` | Primary, Secondary (SSCE), OND/NCE, HND/Bachelor's, Postgraduate |
+| `EmploymentType` | Salaried (Private), Civil Servant, Self-employed, Trader/Artisan, Unemployed |
+| `LoanPurpose` | Business, School Fees, Rent, Auto, Home, Medical, Agriculture, Other |
+| `HasCoSigner` | Verified guarantor (common in Nigerian lending) |
+| `HasMortgage` | Existing mortgage or housing loan (rare) |
+
+Loans are sized to what the borrower can afford after existing debt. Civil servants carry
+lower risk (repayment by IPPIS payroll deduction); unemployed applicants, thin files and
+heavy repayment burdens carry more. Marital status and dependants are generated for
+fair-lending monitoring only and have no effect on outcomes.
 
 ---
 
@@ -54,8 +85,9 @@ Pinning is deliberate: floating version ranges previously allowed artifacts seri
 under one scikit-learn release to be deserialized under another, which raises
 `InconsistentVersionWarning` and provides no guarantee of numerical equivalence.
 
-The training dataset (`Loan_default.csv`, 255,347 records) is not distributed with the
-repository. Set `CANBORROW_DATA` to its location, or place it in the project root.
+The training dataset is generated, not distributed: run
+`python -m canborrow.synthetic_ng` to write `data/nigeria_loans_synthetic.csv`
+(120,000 records). Set `CANBORROW_DATA` to use a different file with the same columns.
 
 ---
 
@@ -77,6 +109,14 @@ pip install -r requirements-dev.txt
 ---
 
 ## Usage
+
+### Generate the Nigerian dataset
+
+```bash
+python -m canborrow.synthetic_ng
+```
+
+Options: `--rows`, `--seed`, `--default-rate`, `--out`.
 
 ### Train and promote a model version
 
@@ -122,7 +162,7 @@ Flask development server.
 python -m pytest
 ```
 
-93 tests. The suite trains a small model on synthetic data rather than asserting against
+106 tests. The suite trains a small model on synthetic data rather than asserting against
 checked-in artifacts, so it validates the pipeline rather than a frozen set of
 predictions.
 
@@ -215,27 +255,30 @@ Reported metrics are average precision, ROC-AUC, Kolmogorov–Smirnov statistic,
 and expected calibration error, together with precision and recall at the selected
 threshold.
 
-At a base rate of 11.6%, accuracy is not an informative measure: a model that predicts no
-defaults scores 88.4%.
+At a base rate of 13.0%, accuracy is not an informative measure: a model that predicts no
+defaults scores 87.0%.
 
 ---
 
 ## Validation results
 
-Held-out test cohort of 51,070 records (partition sizes: 163,421 fit / 40,856 calibration /
-51,070 test; stratified, seed 42).
+Held-out test cohort of 24,000 records from the synthetic Nigerian dataset (partition
+sizes: 76,800 fit / 19,200 calibration / 24,000 test; stratified, seed 42).
 
 | Model | AP | ROC-AUC | KS | Brier | ECE | Threshold | Precision | Recall |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Logistic Regression | 0.332 | 0.759 | 0.386 | 0.0906 | 0.0049 | 0.085 | 0.190 | 0.808 |
-| LightGBM | 0.329 | 0.757 | 0.382 | 0.0908 | 0.0043 | 0.085 | 0.192 | 0.800 |
+| Logistic Regression | 0.618 | 0.891 | 0.629 | 0.0741 | 0.0050 | 0.060 | 0.279 | 0.918 |
+| LightGBM | 0.615 | 0.890 | 0.621 | 0.0744 | 0.0048 | 0.075 | 0.309 | 0.888 |
 
 Calibration check on the same cohort:
 
 | Model | Mean predicted | Observed | Ratio |
 | --- | --- | --- | --- |
-| Logistic Regression | 0.1170 | 0.1161 | 1.008 |
-| LightGBM | 0.1170 | 0.1161 | 1.008 |
+| Logistic Regression | 0.1322 | 0.1302 | 1.016 |
+| LightGBM | 0.1323 | 0.1302 | 1.016 |
+
+These figures are high because the outcomes were generated from a known formula. Real
+Nigerian loan books are noisier; expect materially lower discrimination after retraining.
 
 Each training run regenerates these figures into `artifacts/<version>/manifest.json` and
 `MODEL_CARD.md`.
@@ -246,8 +289,14 @@ Each training run regenerates these figures into `artifacts/<version>/manifest.j
 
 ### Excluded attributes
 
-`MaritalStatus` and `HasDependents` are excluded from the model matrix. Both are prohibited
-bases for credit decisions under the Equal Credit Opportunity Act and Regulation B.
+`MaritalStatus` and `HasDependents` are excluded from the model matrix. Nigeria has no
+single statute equivalent to the US Equal Credit Opportunity Act; the exclusion follows the
+fair-treatment and non-discrimination obligations in the CBN Consumer Protection Framework
+and Regulations, the Federal Competition and Consumer Protection Act 2018 (and the FCCPC's
+rules for digital lenders), and section 42 of the 1999 Constitution. Personal data used for
+scoring is subject to the Nigeria Data Protection Act 2023, including applicants' rights
+over decisions made solely by automated processing. This is engineering guidance, not legal
+advice; confirm with counsel before deployment.
 
 The attributes are still accepted by the API and retained separately from the feature
 vector, because measuring disparate impact requires the attributes that must not be scored.
@@ -255,9 +304,8 @@ A policy assertion in `canborrow/policy.py` is applied at three points in the pi
 a unit test prevents either attribute re-entering the feature set.
 
 `Age` and `Education` are retained with written justifications recorded in
-`canborrow/policy.py` and reproduced in the generated model card. `Age` is retained under
-the Regulation B empirically-derived-scoring exception, which imposes conditions that must
-be evidenced before deployment.
+`canborrow/policy.py` and reproduced in the generated model card. Age bands are monitored,
+with 60 (the civil-service retirement age) as a band edge.
 
 ### Disparate-impact screening
 
@@ -296,9 +344,16 @@ and capital constraints.
 **Single static extract.** The models are trained on one snapshot, with no vintage controls
 and no macroeconomic covariates.
 
-**Age is a dominant feature.** In the current LightGBM artifact, `Age` accounts for the
-largest share of mean absolute attribution, and the fair-lending screen flags several age
-bands. This warrants review before deployment.
+**The training data is synthetic.** The Nigerian dataset is generated by
+`canborrow.synthetic_ng`. Its distributions are modelled on Nigerian conditions (minimum
+wage, CBN policy-rate environment, bank versus microfinance and digital-lender pricing,
+local loan purposes), but defaults are drawn from a stated formula. The model can only
+learn that formula. Replace it with real repayment data before relying on any output.
+
+**Fair-lending flags.** The screen flags applicants under 25, lower education levels, and
+traders/artisans and unemployed applicants for review. In the synthetic data these follow
+from income, tenure and credit-score differences built into the generator; with real data
+they must be investigated, not assumed.
 
 ---
 
@@ -345,11 +400,15 @@ scored against a substituted value.
 ```bash
 curl -X POST http://127.0.0.1:5000/api/predict \
   -H 'Content-Type: application/json' \
-  -d '{"model_type":"lightgbm","Age":42,"Income":85000,"LoanAmount":35000,
-       "CreditScore":710,"MonthsEmployed":64,"NumCreditLines":3,
-       "InterestRate":8.5,"LoanTerm":36,"DTIRatio":0.28,
-       "Education":"Bachelor'"'"'s","EmploymentType":"Full-time",
-       "LoanPurpose":"Home","HasMortgage":"No","HasCoSigner":"No"}'
+  -d '{"model_type":"lightgbm","Age":38,"Income":9600000,"LoanAmount":3000000,
+       "CreditScore":690,"MonthsEmployed":64,"NumCreditLines":2,
+       "InterestRate":28,"LoanTerm":12,"DTIRatio":0.28,
+       "Education":"HND/Bachelor'"'"'s","EmploymentType":"Salaried (Private)",
+       "LoanPurpose":"Rent","HasMortgage":"No","HasCoSigner":"Yes"}'
+
+`Income` and `LoanAmount` are in Naira and accept `₦`, `N` or `NGN` prefixes and commas
+(`"₦9,600,000"`). `HasCoSigner` means a verified guarantor; the key name is kept for API
+compatibility.
 ```
 
 ---
@@ -389,7 +448,7 @@ touch targets below 720px, and `prefers-reduced-motion` honoured for all animati
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `CANBORROW_DATA` | `./Loan_default.csv` | Training and reference dataset |
+| `CANBORROW_DATA` | `./data/nigeria_loans_synthetic.csv` | Training and reference dataset |
 | `CANBORROW_ARTIFACTS` | `./artifacts` | Versioned model bundle directory |
 | `CANBORROW_MODEL_VERSION` | `latest` | Version to serve |
 | `CANBORROW_DEFAULT_MODEL` | `lightgbm` | Model used when a request specifies none |
@@ -417,6 +476,7 @@ src/canborrow/
   reason_codes.py    Adverse-action code vocabulary
   bundle.py          Versioned artifacts, manifest, promotion
   data.py            Dataset loading and three-way partitioning
+  synthetic_ng.py    Synthetic Nigerian loan-book generator
   monitoring.py      Score log and PSI drift analysis
   predictor.py       Serving orchestration
   training/
@@ -428,7 +488,7 @@ src/canborrow/
     ratelimit.py     Per-client sliding-window limiter
 templates/           Interface markup
 static/              Stylesheet and application script
-tests/               93 tests
+tests/               106 tests
 ```
 
 ---
@@ -460,8 +520,8 @@ template changes require a service restart.
   model registry or object store, and promote a version explicitly.
 - Pin the exact Python, scikit-learn, LightGBM, NumPy and joblib versions in the deployment
   image to match those recorded in the artifact manifest.
-- `Loan_default.csv` is excluded from version control. If it is already tracked, remove it
-  with `git rm --cached Loan_default.csv`.
+- Generated data (`data/*.csv`) is excluded from version control; regenerate it with
+  `python -m canborrow.synthetic_ng`.
 
 Recommended promotion sequence: review the manifest and model card, run the test suite
 against the candidate version, deploy to staging, compare shadow predictions against the

@@ -14,7 +14,7 @@ Two substantive changes beyond the refactor:
   calculated for display only and never shown to the estimator.
 * Categoricals are fully one-hot encoded with no dropped reference level. With
   ``drop_first`` an unrecognised category silently became the reference level -
-  an unknown ``EmploymentType`` was scored as "Full-time". Now an unrecognised
+  an unknown ``EmploymentType`` was scored as the first category. Now an unrecognised
   category maps to an all-zero group that is distinguishable from every known
   value.
 """

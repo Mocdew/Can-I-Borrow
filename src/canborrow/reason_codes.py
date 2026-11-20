@@ -3,9 +3,10 @@
 The previous `_generate_key_factors` was sixteen hardcoded `if` statements on
 raw thresholds, presented in the UI as the model's reasoning. It was not: a
 gradient-boosted prediction driven by an interaction the trees found was
-explained by a rule about whether income exceeded $90,000. A declined applicant
-received an explanation that was fiction, which under ECOA is a compliance
-defect rather than a cosmetic one.
+explained by a rule about whether income exceeded a fixed amount. A declined
+applicant received an explanation that was fiction, which breaches the CBN and
+FCCPC requirement to treat and inform customers fairly, and the NDPA right to
+meaningful information about automated decisions.
 
 Explanations are now derived from exact additive attributions (see
 `canborrow.explain`) and rendered through this fixed vocabulary, so the same
@@ -115,13 +116,13 @@ REASON_CODES: dict[str, ReasonCode] = {
     ),
     "HasCoSigner": ReasonCode(
         "R11",
-        "No co-signer supporting the application",
-        "Co-signer provides a secondary guarantee",
+        "No guarantor supporting the application",
+        "Guarantor provides a secondary source of repayment",
     ),
     "HasMortgage": ReasonCode(
         "R12",
-        "Existing mortgage obligation",
-        "Mortgage history supports the profile",
+        "Existing mortgage or housing-loan obligation",
+        "Mortgage or housing-loan history supports the profile",
     ),
     "LoanTerm": ReasonCode(
         "R13",

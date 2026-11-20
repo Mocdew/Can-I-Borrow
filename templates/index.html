@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-NG">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Calibrated loan default risk scoring with per-applicant reason codes.">
+<meta name="description" content="Loan default risk scoring for Nigerian borrowers, in Naira, with per-applicant reason codes.">
 <title>Can I borrow.ai — Loan Default Risk Engine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235b8cff'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='20' font-weight='700' fill='white' text-anchor='middle'%3E%24%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#f4f0e7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='16' fill='%231c3d2e'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='17' font-weight='700' fill='%23f4f0e7' text-anchor='middle'%3E%E2%82%A6%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -53,10 +54,12 @@
 
 <header class="app-header">
     <div class="header-inner">
-        <div class="brand">
-            <span class="brand-mark" aria-hidden="true">$</span>
-            <span class="brand-name">Can I borrow<span>.ai</span></span>
-        </div>
+        <a class="brand" href="/" aria-label="Can I borrow.ai home">
+            <span class="logo-wordmark">Can I borrow<span>.ai</span></span>
+            <svg class="logo-swoosh" viewBox="0 0 110 10" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M2 3 C 30 8, 80 8, 108 3" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            </svg>
+        </a>
 
         <div class="header-controls">
             <div class="model-switch">
@@ -70,6 +73,45 @@
         </div>
     </div>
 </header>
+
+<section class="hero">
+    <div class="hero-inner">
+        <div class="hero-text">
+            <p class="tag"><span class="tag-bar" aria-hidden="true"></span><span aria-hidden="true">✦</span>Loan default risk engine</p>
+            <h1 class="hero-headline">Know who can <span class="accent-word">borrow</span> before you lend</h1>
+            <p class="hero-sub">Calibrated default probabilities for Nigerian borrowers, in Naira, with the
+                reasons behind every decision. Score one applicant, stress-test the terms, or run a whole
+                portfolio.</p>
+            <div class="hero-ctas">
+                <button class="btn btn-primary btn-lg" data-goto-tab="tab-assess">Assess an applicant</button>
+                <button class="btn btn-outline btn-lg" data-goto-tab="tab-batch">Score a portfolio</button>
+            </div>
+            <p class="hero-micro">Reason codes on every score. Protected attributes never used.</p>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+            <div class="preview-card">
+                <div class="preview-head">
+                    <span class="preview-avatar">₦</span>
+                    <div>
+                        <div class="preview-name">Example assessment</div>
+                        <div class="preview-status">Lagos salary earner · ₦1.5m over 12 months</div>
+                    </div>
+                </div>
+                <div class="preview-body">
+                    <div class="preview-figure">4.2<sup>%</sup></div>
+                    <div class="preview-caption">Probability of default</div>
+                    <span class="badge badge-success">Low risk · approve</span>
+                    <ul class="preview-drivers">
+                        <li class="is-positive"><span>Strong bureau score</span><i style="width:78%"></i></li>
+                        <li class="is-positive"><span>Verified guarantor</span><i style="width:52%"></i></li>
+                        <li class="is-negative"><span>Rate above 25%</span><i style="width:30%"></i></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
 <nav class="tabs">
     <div class="tabs-inner" role="tablist" aria-label="Views">
@@ -100,10 +142,11 @@
 
         <div class="presets">
             <span class="eyebrow">Start from</span>
-            <button class="chip" data-preset="prime">Prime borrower</button>
-            <button class="chip" data-preset="homebuyer">First-time homebuyer</button>
-            <button class="chip" data-preset="graduate">Recent graduate</button>
-            <button class="chip" data-preset="subprime">High-risk subprime</button>
+            <button class="chip" data-preset="civil">Civil servant</button>
+            <button class="chip" data-preset="salaried">Lagos salary earner</button>
+            <button class="chip" data-preset="trader">Market trader</button>
+            <button class="chip" data-preset="graduate">Fresh graduate (post-NYSC)</button>
+            <button class="chip" data-preset="highrisk">High-risk applicant</button>
             <button class="chip" id="randomSampleBtn">
                 <svg width="14" height="14" aria-hidden="true"><use href="#i-spark"/></svg>Random record
             </button>
@@ -126,19 +169,20 @@
                             <div class="grid-3">
                                 <div class="field">
                                     <label class="label" for="Age">Age</label>
-                                    <input type="number" id="Age" name="Age" min="18" max="100" value="42" inputmode="numeric">
+                                    <input type="number" id="Age" name="Age" min="18" max="100" value="38" inputmode="numeric">
                                 </div>
                                 <div class="field">
-                                    <label class="label" for="Education">Education</label>
+                                    <label class="label" for="Education">Highest qualification</label>
                                     <select id="Education" name="Education">
-                                        <option>High School</option>
-                                        <option selected>Bachelor's</option>
-                                        <option>Master's</option>
-                                        <option>PhD</option>
+                                        <option>Primary</option>
+                                        <option>Secondary (SSCE)</option>
+                                        <option>OND/NCE</option>
+                                        <option selected>HND/Bachelor's</option>
+                                        <option>Postgraduate</option>
                                     </select>
                                 </div>
                                 <div class="field">
-                                    <label class="label" for="MonthsEmployed">Months employed</label>
+                                    <label class="label" for="MonthsEmployed">Months in job / business</label>
                                     <input type="number" id="MonthsEmployed" name="MonthsEmployed" min="0" max="600" value="64" inputmode="numeric">
                                     <div class="field-meta"><span data-tenure></span></div>
                                 </div>
@@ -146,16 +190,17 @@
                             <div class="field">
                                 <label class="label" for="EmploymentType">Employment type</label>
                                 <select id="EmploymentType" name="EmploymentType">
-                                    <option selected>Full-time</option>
-                                    <option>Part-time</option>
+                                    <option selected>Salaried (Private)</option>
+                                    <option>Civil Servant</option>
                                     <option>Self-employed</option>
+                                    <option>Trader/Artisan</option>
                                     <option>Unemployed</option>
                                 </select>
                             </div>
                             <p class="policy-note">
                                 <svg aria-hidden="true"><use href="#i-shield"/></svg>
-                                <span>Marital status and dependents are not collected. Both are prohibited
-                                bases for credit decisions under ECOA / Regulation&nbsp;B.</span>
+                                <span>Marital status and dependants are not used in scoring, in line with
+                                CBN fair-treatment rules, the FCCPA and the Constitution&nbsp;(s.42).</span>
                             </p>
                         </div>
                     </details>
@@ -172,24 +217,24 @@
                                 <div class="field">
                                     <label class="label" for="Income">Annual income</label>
                                     <div class="field-affix">
-                                        <span class="affix">$</span>
-                                        <input type="number" id="Income" name="Income" min="1000" max="10000000" step="1000" value="85000" inputmode="numeric">
+                                        <span class="affix">₦</span>
+                                        <input type="number" id="Income" name="Income" min="100000" max="5000000000" step="10000" value="6000000" inputmode="numeric">
                                     </div>
                                     <div class="field-meta"><span data-monthly-income></span></div>
                                 </div>
                                 <div class="field">
-                                    <label class="label" for="CreditScore">Credit score</label>
-                                    <input type="number" id="CreditScore" name="CreditScore" min="300" max="850" value="710" inputmode="numeric">
+                                    <label class="label" for="CreditScore">Credit bureau score</label>
+                                    <input type="number" id="CreditScore" name="CreditScore" min="300" max="850" value="680" inputmode="numeric">
                                     <div class="field-meta">
                                         <span class="score-band" id="scoreBand"></span>
-                                        <span>300–850</span>
+                                        <span title="CRC Credit Bureau, FirstCentral or CreditRegistry">300–850</span>
                                     </div>
                                 </div>
                             </div>
                             <div class="grid-2">
                                 <div class="field">
-                                    <label class="label" for="NumCreditLines">Open credit lines</label>
-                                    <input type="number" id="NumCreditLines" name="NumCreditLines" min="0" max="50" value="3" inputmode="numeric">
+                                    <label class="label" for="NumCreditLines">Open loans &amp; credit lines</label>
+                                    <input type="number" id="NumCreditLines" name="NumCreditLines" min="0" max="50" value="2" inputmode="numeric">
                                 </div>
                                 <div class="field">
                                     <label class="label" for="DTIRatio">Debt-to-income ratio</label>
@@ -215,15 +260,15 @@
                                 <div class="field">
                                     <label class="label" for="LoanAmount">Loan amount</label>
                                     <div class="field-affix">
-                                        <span class="affix">$</span>
-                                        <input type="number" id="LoanAmount" name="LoanAmount" min="500" max="5000000" step="1000" value="35000" inputmode="numeric">
+                                        <span class="affix">₦</span>
+                                        <input type="number" id="LoanAmount" name="LoanAmount" min="10000" max="2000000000" step="10000" value="1500000" inputmode="numeric">
                                     </div>
                                 </div>
                                 <div class="field">
                                     <label class="label" for="InterestRate">Interest rate</label>
                                     <div class="field-affix affix-end">
                                         <span class="affix">%</span>
-                                        <input type="number" id="InterestRate" name="InterestRate" min="0" max="60" step="0.1" value="8.5" inputmode="decimal">
+                                        <input type="number" id="InterestRate" name="InterestRate" min="0" max="150" step="0.1" value="28" inputmode="decimal">
                                     </div>
                                 </div>
                             </div>
@@ -231,37 +276,48 @@
                                 <div class="field">
                                     <label class="label" for="LoanTerm">Term</label>
                                     <select id="LoanTerm" name="LoanTerm">
-                                        <option value="12">12 months</option>
+                                        <option value="1">1 month</option>
+                                        <option value="3">3 months</option>
+                                        <option value="6">6 months</option>
+                                        <option value="9">9 months</option>
+                                        <option value="12" selected>12 months</option>
+                                        <option value="18">18 months</option>
                                         <option value="24">24 months</option>
-                                        <option value="36" selected>36 months</option>
+                                        <option value="36">36 months</option>
                                         <option value="48">48 months</option>
-                                        <option value="60">60 months</option>
+                                        <option value="60">5 years</option>
+                                        <option value="120">10 years</option>
+                                        <option value="180">15 years</option>
+                                        <option value="240">20 years</option>
                                     </select>
                                 </div>
                                 <div class="field">
                                     <label class="label" for="LoanPurpose">Purpose</label>
                                     <select id="LoanPurpose" name="LoanPurpose">
-                                        <option>Auto</option>
                                         <option>Business</option>
-                                        <option>Education</option>
-                                        <option selected>Home</option>
+                                        <option>School Fees</option>
+                                        <option selected>Rent</option>
+                                        <option>Auto</option>
+                                        <option>Home</option>
+                                        <option>Medical</option>
+                                        <option>Agriculture</option>
                                         <option>Other</option>
                                     </select>
                                 </div>
                             </div>
                             <div class="grid-2">
                                 <div class="field">
-                                    <span class="label" id="mortgageLabel">Existing mortgage</span>
+                                    <span class="label" id="mortgageLabel">Existing mortgage / housing loan</span>
                                     <div class="segmented" role="group" aria-labelledby="mortgageLabel">
                                         <label><input type="radio" name="HasMortgage" value="No" checked><span>No</span></label>
                                         <label><input type="radio" name="HasMortgage" value="Yes"><span>Yes</span></label>
                                     </div>
                                 </div>
                                 <div class="field">
-                                    <span class="label" id="cosignerLabel">Verified co-signer</span>
+                                    <span class="label" id="cosignerLabel">Verified guarantor</span>
                                     <div class="segmented" role="group" aria-labelledby="cosignerLabel">
-                                        <label><input type="radio" name="HasCoSigner" value="No" checked><span>No</span></label>
-                                        <label><input type="radio" name="HasCoSigner" value="Yes"><span>Yes</span></label>
+                                        <label><input type="radio" name="HasCoSigner" value="No"><span>No</span></label>
+                                        <label><input type="radio" name="HasCoSigner" value="Yes" checked><span>Yes</span></label>
                                     </div>
                                 </div>
                             </div>
@@ -396,21 +452,21 @@
                         <label class="label" style="margin:0" for="simIncome">Annual income</label>
                         <span class="sim-value" id="simIncomeVal"></span>
                     </div>
-                    <input type="range" id="simIncome" min="15000" max="300000" step="1000" data-field="Income">
+                    <input type="range" id="simIncome" min="600000" max="60000000" step="100000" data-field="Income">
                 </div>
                 <div class="sim-control">
                     <div class="sim-control-head">
                         <label class="label" style="margin:0" for="simLoan">Loan amount</label>
                         <span class="sim-value" id="simLoanVal"></span>
                     </div>
-                    <input type="range" id="simLoan" min="1000" max="300000" step="1000" data-field="LoanAmount">
+                    <input type="range" id="simLoan" min="50000" max="30000000" step="50000" data-field="LoanAmount">
                 </div>
                 <div class="sim-control">
                     <div class="sim-control-head">
                         <label class="label" style="margin:0" for="simRate">Interest rate</label>
                         <span class="sim-value" id="simRateVal"></span>
                     </div>
-                    <input type="range" id="simRate" min="1" max="40" step="0.1" data-field="InterestRate">
+                    <input type="range" id="simRate" min="5" max="100" step="0.5" data-field="InterestRate">
                 </div>
                 <div class="sim-control">
                     <div class="sim-control-head">
@@ -427,7 +483,7 @@
                     <input type="range" id="simDti" min="0" max="0.95" step="0.01" data-field="DTIRatio">
                 </div>
                 <div class="sim-control">
-                    <span class="label" id="simCosignerLabel">Verified co-signer</span>
+                    <span class="label" id="simCosignerLabel">Verified guarantor</span>
                     <div class="segmented" role="group" aria-labelledby="simCosignerLabel">
                         <label><input type="radio" name="simCoSigner" value="No" checked><span>No</span></label>
                         <label><input type="radio" name="simCoSigner" value="Yes"><span>Yes</span></label>
@@ -545,7 +601,9 @@
         <div class="panel-head">
             <h1 class="panel-title">Model card</h1>
             <p class="panel-sub">Held-out test performance, decision policy and provenance for the version
-                currently being served.</p>
+                currently being served. The default model is trained on <strong>synthetic Nigerian
+                demonstration data</strong>, not a real loan book; retrain on real repayment
+                history before using it for lending decisions.</p>
         </div>
 
         <div class="insights-grid">
@@ -561,7 +619,7 @@
                 <div class="card">
                     <div class="card-head"><h2 class="card-title">Test performance</h2></div>
                     <div class="metric-grid" id="perfGrid"></div>
-                    <p class="hint" style="margin-top:var(--s-4)">At an 11.6% base rate, accuracy is not a
+                    <p class="hint" style="margin-top:var(--s-4)">Most loans repay, so accuracy is not a
                         meaningful measure. Average precision and KS are.</p>
                 </div>
 
@@ -583,6 +641,18 @@
         </div>
     </section>
 </main>
+
+<footer class="site-footer">
+    <div class="footer-inner">
+        <span class="brand brand-small">
+            <span class="logo-wordmark">Can I borrow<span>.ai</span></span>
+            <svg class="logo-swoosh" viewBox="0 0 110 10" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M2 3 C 30 8, 80 8, 108 3" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            </svg>
+        </span>
+        <span>Demonstration model trained on synthetic data. Built for Nigerian lenders.</span>
+    </div>
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>

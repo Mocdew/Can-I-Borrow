@@ -5,10 +5,25 @@ decision?" is answered. It is enforced by an assertion in the training pipeline
 and by a unit test, so a prohibited attribute cannot re-enter the model matrix
 by accident.
 
-Legal context (US ECOA / Regulation B; analogous rules exist in the UK and EU):
-marital status and familial status are prohibited bases for credit decisions.
-Age is a prohibited basis with a narrow exception for empirically derived,
-demonstrably sound scoring systems.
+Legal context (Nigeria). Nigeria has no single statute equivalent to the US
+Equal Credit Opportunity Act. The relevant obligations come from:
+
+* the 1999 Constitution (section 42), which prohibits discrimination on
+  grounds such as sex, ethnic group, place of origin, religion and community;
+* the CBN Consumer Protection Framework and CBN Consumer Protection
+  Regulations, which require banks and other CBN-regulated lenders to treat
+  customers fairly and without discrimination;
+* the Federal Competition and Consumer Protection Act 2018 and the FCCPC's
+  rules for digital, online and non-traditional consumer lenders;
+* the Nigeria Data Protection Act 2023, which governs the personal data used
+  for scoring and gives applicants rights over decisions made solely by
+  automated processing;
+* the Credit Reporting Act 2017, which governs the use of bureau data.
+
+Marital status and dependants are excluded as fair-treatment practice: they
+say nothing legitimate about ability to repay and act as proxies for sex.
+This is engineering guidance, not legal advice; confirm with counsel before
+deployment.
 """
 
 from __future__ import annotations
@@ -22,10 +37,11 @@ EXCLUDED_FROM_MODEL: tuple[str, ...] = ("MaritalStatus", "HasDependents")
 #: belongs in the model card and in any regulatory file.
 RETAINED_WITH_JUSTIFICATION: dict[str, str] = {
     "Age": (
-        "Retained under the Regulation B empirically-derived-scoring exception. "
-        "Requires that the system be demonstrably and statistically sound and that "
-        "age never be scored to the detriment of applicants aged 62 or older. "
-        "Drop this feature if that evidence cannot be produced."
+        "Retained because age bounds the repayment horizon (for example, civil "
+        "servants retire at 60 or after 35 years of service). Must be shown to be "
+        "statistically sound and must not be used to treat older or younger "
+        "applicants unfairly under CBN fair-treatment rules. Monitored by age band; "
+        "drop this feature if that evidence cannot be produced."
     ),
     "Education": (
         "Retained as a proxy for earnings capacity. Monitored for disparate impact "
@@ -45,7 +61,8 @@ MONITORED_ATTRIBUTES: tuple[str, ...] = (
 )
 
 #: Minimum selection-rate ratio before a segment is flagged (the "four-fifths
-#: rule" adopted from EEOC guidance as a screening heuristic, not a safe harbour).
+#: rule", borrowed from US practice purely as a screening heuristic; it has no
+#: legal status in Nigeria and is not a safe harbour).
 SELECTION_RATE_RATIO_FLOOR = 0.80
 
 

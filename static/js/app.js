@@ -56,8 +56,12 @@ const TIER_BADGE = {
 const $  = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-const money = (n, digits = 0) => '$' + Number(n).toLocaleString('en-US', {
+const money = (n, digits = 0) => (Number(n) < 0 ? '-₦' : '₦') + Math.abs(Number(n)).toLocaleString('en-NG', {
     minimumFractionDigits: digits, maximumFractionDigits: digits,
+});
+/* Compact Naira for chart labels, where ₦12,500,000 would not fit: ₦12.5M. */
+const moneyShort = n => '₦' + Number(n).toLocaleString('en-NG', {
+    notation: 'compact', maximumFractionDigits: 1,
 });
 const pct = (n, digits = 1) => `${Number(n).toFixed(digits)}%`;
 
@@ -187,6 +191,15 @@ function initTabs() {
             if (next) { e.preventDefault(); select(next); next.focus(); }
         });
     });
+
+    // Hero calls-to-action: open the named view and bring it into focus.
+    $$('[data-goto-tab]').forEach(btn => btn.addEventListener('click', () => {
+        const tab = $(`#${btn.dataset.gotoTab}`);
+        if (!tab) return;
+        select(tab);
+        $('.tabs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        tab.focus({ preventScroll: true });
+    }));
 }
 
 /* ------------------------------------------------------- 4. Model switcher */
@@ -310,30 +323,43 @@ function initForm() {
     refreshDerived();
 }
 
+/* Nigerian starting profiles. Amounts are in Naira; annual income is monthly
+   take-home x 12. */
 const PRESETS = {
-    prime: {
-        Age: 48, Education: "Master's", EmploymentType: 'Full-time', MonthsEmployed: 96,
-        Income: 135000, CreditScore: 785, NumCreditLines: 3, DTIRatio: 0.19,
-        LoanAmount: 40000, InterestRate: 5.2, LoanTerm: '36', LoanPurpose: 'Home',
+    // Federal civil servant on IPPIS payroll, school-fees loan repaid by deduction.
+    civil: {
+        Age: 45, Education: "HND/Bachelor's", EmploymentType: 'Civil Servant', MonthsEmployed: 168,
+        Income: 3600000, CreditScore: 700, NumCreditLines: 1, DTIRatio: 0.22,
+        LoanAmount: 900000, InterestRate: 26, LoanTerm: '9', LoanPurpose: 'School Fees',
+        HasMortgage: 'No', HasCoSigner: 'Yes',
+    },
+    // Private-sector professional in Lagos financing a year's rent upfront.
+    salaried: {
+        Age: 32, Education: "HND/Bachelor's", EmploymentType: 'Salaried (Private)', MonthsEmployed: 40,
+        Income: 9600000, CreditScore: 690, NumCreditLines: 2, DTIRatio: 0.28,
+        LoanAmount: 3500000, InterestRate: 29, LoanTerm: '12', LoanPurpose: 'Rent',
         HasMortgage: 'No', HasCoSigner: 'No',
     },
-    homebuyer: {
-        Age: 33, Education: "Bachelor's", EmploymentType: 'Full-time', MonthsEmployed: 48,
-        Income: 92000, CreditScore: 710, NumCreditLines: 2, DTIRatio: 0.32,
-        LoanAmount: 65000, InterestRate: 6.8, LoanTerm: '48', LoanPurpose: 'Home',
+    // Market trader restocking goods.
+    trader: {
+        Age: 41, Education: 'Secondary (SSCE)', EmploymentType: 'Trader/Artisan', MonthsEmployed: 120,
+        Income: 4800000, CreditScore: 610, NumCreditLines: 1, DTIRatio: 0.30,
+        LoanAmount: 1000000, InterestRate: 34, LoanTerm: '9', LoanPurpose: 'Business',
         HasMortgage: 'No', HasCoSigner: 'Yes',
     },
+    // First job after NYSC, thin credit file.
     graduate: {
-        Age: 24, Education: "Bachelor's", EmploymentType: 'Full-time', MonthsEmployed: 14,
-        Income: 48000, CreditScore: 660, NumCreditLines: 2, DTIRatio: 0.28,
-        LoanAmount: 15000, InterestRate: 10.5, LoanTerm: '36', LoanPurpose: 'Education',
+        Age: 25, Education: "HND/Bachelor's", EmploymentType: 'Salaried (Private)', MonthsEmployed: 8,
+        Income: 2400000, CreditScore: 580, NumCreditLines: 0, DTIRatio: 0.15,
+        LoanAmount: 400000, InterestRate: 32, LoanTerm: '6', LoanPurpose: 'Other',
         HasMortgage: 'No', HasCoSigner: 'Yes',
     },
-    subprime: {
-        Age: 22, Education: 'High School', EmploymentType: 'Unemployed', MonthsEmployed: 2,
-        Income: 20000, CreditScore: 430, NumCreditLines: 4, DTIRatio: 0.82,
-        LoanAmount: 85000, InterestRate: 23.5, LoanTerm: '60', LoanPurpose: 'Business',
-        HasMortgage: 'Yes', HasCoSigner: 'No',
+    // Unemployed applicant seeking a large short-term digital loan.
+    highrisk: {
+        Age: 23, Education: 'Secondary (SSCE)', EmploymentType: 'Unemployed', MonthsEmployed: 1,
+        Income: 900000, CreditScore: 450, NumCreditLines: 4, DTIRatio: 0.65,
+        LoanAmount: 600000, InterestRate: 85, LoanTerm: '3', LoanPurpose: 'Medical',
+        HasMortgage: 'No', HasCoSigner: 'No',
     },
 };
 
@@ -633,10 +659,10 @@ function renderSimulation(result) {
    and never showed a response. */
 const CURVE_RANGES = {
     CreditScore:  { min: 300, max: 850, step: 25, fmt: v => String(v) },
-    InterestRate: { min: 2,   max: 40,  step: 2,  fmt: v => `${v}%` },
-    LoanAmount:   { min: 5000, max: 250000, step: 12250, fmt: v => money(v) },
+    InterestRate: { min: 10,  max: 100, step: 5,  fmt: v => `${v}%` },
+    LoanAmount:   { min: 250000, max: 20250000, step: 1000000, fmt: v => moneyShort(v) },
     DTIRatio:     { min: 0.02, max: 0.95, step: 0.0465, fmt: v => `${Math.round(v * 100)}%` },
-    Income:       { min: 20000, max: 300000, step: 14000, fmt: v => money(v) },
+    Income:       { min: 1200000, max: 37200000, step: 1800000, fmt: v => moneyShort(v) },
 };
 
 /* Draws the portfolio base rate as a dashed rule across the plot area, and
@@ -663,7 +689,7 @@ function baseRateOverlay(baseRate, colour) {
 
             ctx.setLineDash([]);
             ctx.fillStyle = colour;
-            ctx.font = '11px Inter, system-ui, sans-serif';
+            ctx.font = '600 11px Manrope, system-ui, sans-serif';
             ctx.textAlign = 'right';
             ctx.textBaseline = 'bottom';
             ctx.fillText(`base rate ${baseRate.toFixed(1)}%`, chartArea.right - 4, y - 3);
@@ -719,7 +745,7 @@ const drawSensitivityCurve = debounce(async () => {
                     label: 'Default risk',
                     data: probabilities,
                     borderColor: accent,
-                    backgroundColor: 'rgba(91,140,255,0.12)',
+                    backgroundColor: css.getPropertyValue('--accent-soft').trim(),
                     borderWidth: 2,
                     fill: true,
                     tension: 0.35,
@@ -1081,6 +1107,10 @@ function renderImportance(weights) {
 /* --------------------------------------------------------------- 10. Boot */
 
 document.addEventListener('DOMContentLoaded', async () => {
+    if (window.Chart) {
+        Chart.defaults.font.family = "'Manrope', system-ui, sans-serif";
+        Chart.defaults.color = getComputedStyle(document.body).getPropertyValue('--text-3').trim();
+    }
     initTabs();
     initForm();
     initBatch();

@@ -5,7 +5,7 @@ correlated features reproduce the effect. The attributes are therefore retained
 outside the model matrix (see `canborrow.policy`) purely so that this test can
 be run.
 
-The selection-rate ratio screen below is adapted from the EEOC four-fifths
+The selection-rate ratio screen below is adapted from the US four-fifths
 guideline. It is a screening heuristic that flags segments for review, not a
 legal safe harbour.
 """
@@ -25,8 +25,9 @@ def _segment_bins(series: pd.Series) -> pd.Series:
     if pd.api.types.is_numeric_dtype(series) and series.nunique() > 12:
         return pd.cut(
             series,
-            bins=[-np.inf, 25, 35, 45, 55, 62, np.inf],
-            labels=["<25", "25-34", "35-44", "45-54", "55-61", "62+"],
+            # 60 is the civil-service retirement age in Nigeria.
+            bins=[-np.inf, 25, 35, 45, 55, 60, np.inf],
+            labels=["<25", "25-34", "35-44", "45-54", "55-59", "60+"],
         ).astype(str)
     return series.astype(str)
 

@@ -8,69 +8,23 @@ the code that could actually go wrong.
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 import pytest
 
-from canborrow import config
-from canborrow.schema import EDUCATION_LEVELS, EMPLOYMENT_TYPES, LOAN_PURPOSES, MARITAL_STATUSES
+from canborrow import config, synthetic_ng
 
 N_ROWS = 4_000
 
 
 @pytest.fixture(scope="session")
 def synthetic_frame() -> pd.DataFrame:
-    """A dataset with the real schema and a genuine signal.
+    """A small synthetic Nigerian loan book with the real schema and a genuine signal.
 
-    The target depends on affordability in the direction the monotone
-    constraints assert, so a correctly wired pipeline should learn it.
+    Uses the same generator as the default training data, whose latent risk
+    moves in the directions the monotone constraints assert, so a correctly
+    wired pipeline should learn it.
     """
-    rng = np.random.default_rng(20240917)
-
-    income = rng.lognormal(mean=11.0, sigma=0.45, size=N_ROWS).clip(12_000, 400_000)
-    credit_score = rng.normal(680, 80, N_ROWS).clip(300, 850)
-    loan_amount = (income * rng.uniform(0.1, 1.4, N_ROWS)).clip(1_000, 400_000)
-    interest_rate = (22.0 - (credit_score - 300) / 550 * 15.0 + rng.normal(0, 2.0, N_ROWS)).clip(
-        2.0, 45.0
-    )
-    dti = rng.beta(2.5, 5.0, N_ROWS).clip(0.01, 0.95)
-    months_employed = rng.integers(0, 400, N_ROWS)
-
-    frame = pd.DataFrame(
-        {
-            "LoanID": [f"T{index:06d}" for index in range(N_ROWS)],
-            "Age": rng.integers(18, 90, N_ROWS),
-            "Income": income.round(2),
-            "LoanAmount": loan_amount.round(2),
-            "CreditScore": credit_score.round().astype(int),
-            "MonthsEmployed": months_employed,
-            "NumCreditLines": rng.integers(0, 12, N_ROWS),
-            "InterestRate": interest_rate.round(2),
-            "LoanTerm": rng.choice([12, 24, 36, 48, 60], N_ROWS),
-            "DTIRatio": dti.round(3),
-            "Education": rng.choice(EDUCATION_LEVELS, N_ROWS),
-            "EmploymentType": rng.choice(EMPLOYMENT_TYPES, N_ROWS),
-            "MaritalStatus": rng.choice(MARITAL_STATUSES, N_ROWS),
-            "HasMortgage": rng.choice(["Yes", "No"], N_ROWS),
-            "HasDependents": rng.choice(["Yes", "No"], N_ROWS),
-            "LoanPurpose": rng.choice(LOAN_PURPOSES, N_ROWS),
-            "HasCoSigner": rng.choice(["Yes", "No"], N_ROWS),
-        }
-    )
-
-    # Latent risk: worse credit, higher leverage, higher rate, shorter tenure.
-    logit = (
-        -2.6
-        - 2.4 * (frame["CreditScore"] - 680) / 80
-        + 1.8 * (frame["LoanAmount"] / frame["Income"])
-        + 2.0 * frame["DTIRatio"]
-        + 0.08 * frame["InterestRate"]
-        - 0.004 * frame["MonthsEmployed"]
-        - 0.6 * (frame["HasCoSigner"] == "Yes")
-    )
-    probability = 1.0 / (1.0 + np.exp(-logit))
-    frame["Default"] = (rng.uniform(size=N_ROWS) < probability).astype(int)
-    return frame
+    return synthetic_ng.generate(rows=N_ROWS, seed=20240917)
 
 
 @pytest.fixture(scope="session")
@@ -118,18 +72,18 @@ def predictor(trained_version):
 @pytest.fixture
 def valid_application() -> dict:
     return {
-        "Age": 42,
-        "Income": 85_000,
-        "LoanAmount": 35_000,
-        "CreditScore": 710,
+        "Age": 38,
+        "Income": 9_600_000,
+        "LoanAmount": 3_000_000,
+        "CreditScore": 690,
         "MonthsEmployed": 64,
-        "NumCreditLines": 3,
-        "InterestRate": 8.5,
-        "LoanTerm": 36,
+        "NumCreditLines": 2,
+        "InterestRate": 28.0,
+        "LoanTerm": 12,
         "DTIRatio": 0.28,
-        "Education": "Bachelor's",
-        "EmploymentType": "Full-time",
-        "LoanPurpose": "Home",
+        "Education": "HND/Bachelor's",
+        "EmploymentType": "Salaried (Private)",
+        "LoanPurpose": "Rent",
         "HasMortgage": "No",
         "HasCoSigner": "No",
     }

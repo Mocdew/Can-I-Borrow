@@ -38,28 +38,41 @@ DISPLAY_NAMES = {
     "logistic_regression": "Logistic Regression",
 }
 
-VERDICTS: dict[str, tuple[str, str]] = {
-    "Low Risk": (
-        "Loan Approved",
-        "Applicant presents a strong credit profile with default risk well below the "
-        "portfolio base rate.",
-    ),
-    "Moderate Risk": (
-        "Conditional Approval",
-        "Default risk is close to the portfolio base rate. Standard pricing applies; a "
-        "co-signer would improve the profile.",
-    ),
-    "Elevated Risk": (
-        "High Risk - Review Required",
-        "Default risk is above the portfolio base rate. Secondary underwriting review "
-        "recommended before an offer is made.",
-    ),
-    "Critical Risk": (
-        "Loan Declined",
-        "Default risk is several times the portfolio base rate and exceeds the approved "
-        "lending threshold.",
-    ),
+#: Where the probability sits relative to the portfolio base rate, per tier.
+#: Tier edges are 0.5x, 1x and 2x the base rate (see config).
+TIER_RISK_TEXT: dict[str, str] = {
+    "Low Risk": "Default risk is below half the portfolio base rate.",
+    "Moderate Risk": "Default risk is between half and one times the portfolio base rate.",
+    "Elevated Risk": "Default risk is between one and two times the portfolio base rate.",
+    "Critical Risk": "Default risk is at least twice the portfolio base rate.",
 }
+
+#: Headline and decision sentence for each verdict.
+VERDICT_TEXT: dict[str, str] = {
+    "Loan Approved": "It is below the decision threshold.",
+    "Conditional Approval": "It is below the decision threshold; standard pricing applies.",
+    "High Risk - Review Required": (
+        "It is at or above the decision threshold; secondary underwriting review is "
+        "recommended before an offer is made."
+    ),
+    "Loan Declined": "It is at or above the decision threshold.",
+}
+
+
+def verdict_for(tier: str, decision: int) -> tuple[str, str]:
+    """Headline verdict and description for a scored applicant.
+
+    The threshold decision comes first and the tier only refines the wording.
+    Deriving the verdict from the tier alone let it contradict the decision:
+    the cost-selected threshold (about 0.085) sits inside the "Moderate Risk"
+    band, so an applicant at 9% was shown "Conditional Approval" while batch
+    scoring of the same record reported a decline.
+    """
+    if decision:
+        verdict = "Loan Declined" if tier == "Critical Risk" else "High Risk - Review Required"
+    else:
+        verdict = "Loan Approved" if tier == "Low Risk" else "Conditional Approval"
+    return verdict, f"{TIER_RISK_TEXT[tier]} {VERDICT_TEXT[verdict]}"
 
 
 class UnknownModelError(KeyError):
@@ -166,8 +179,8 @@ class LoanDefaultPredictor:
         probability = float(probabilities[0])
 
         tier, colour = selected.policy.tier_for(probability)
-        verdict, verdict_description = VERDICTS[tier]
         decision = selected.policy.decide(probability)
+        verdict, verdict_description = verdict_for(tier, decision)
 
         contributions: list[dict[str, Any]] = []
         attributor = self.attributors.get(model_key)
@@ -340,17 +353,17 @@ class LoanDefaultPredictor:
         """
         canary = {
             "Age": 40,
-            "Income": 80_000.0,
-            "LoanAmount": 25_000.0,
-            "CreditScore": 700,
+            "Income": 6_000_000.0,
+            "LoanAmount": 1_500_000.0,
+            "CreditScore": 680,
             "MonthsEmployed": 60,
-            "NumCreditLines": 3,
-            "InterestRate": 9.0,
-            "LoanTerm": 36,
+            "NumCreditLines": 2,
+            "InterestRate": 28.0,
+            "LoanTerm": 12,
             "DTIRatio": 0.25,
-            "Education": "Bachelor's",
-            "EmploymentType": "Full-time",
-            "LoanPurpose": "Home",
+            "Education": "HND/Bachelor's",
+            "EmploymentType": "Salaried (Private)",
+            "LoanPurpose": "Rent",
             "HasMortgage": "No",
             "HasCoSigner": "No",
         }

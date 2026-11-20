@@ -16,7 +16,7 @@ from canborrow.schema import (
 def test_valid_record_round_trips(valid_application):
     record = validate_record(valid_application)
     assert set(record.features) == set(SCORED_FIELDS)
-    assert record.features["CreditScore"] == 710
+    assert record.features["CreditScore"] == 690
     assert record.features["HasCoSigner"] == 0
 
 
@@ -52,7 +52,7 @@ def test_out_of_range_values_are_rejected(valid_application, field, value):
 
 def test_unknown_category_is_rejected(valid_application):
     """Previously an unrecognised EmploymentType silently became the dropped
-    reference level, i.e. it was scored as 'Full-time'."""
+    reference level, i.e. it was scored as the first category."""
     payload = {**valid_application, "EmploymentType": "Retired"}
     with pytest.raises(ValidationError) as raised:
         validate_record(payload)
@@ -73,9 +73,10 @@ def test_binary_tokens(valid_application, value, expected):
     assert record.features["HasCoSigner"] == expected
 
 
-def test_numeric_strings_with_formatting(valid_application):
-    record = validate_record({**valid_application, "Income": "$85,000"})
-    assert record.features["Income"] == 85_000.0
+@pytest.mark.parametrize("text", ["₦9,600,000", "N9,600,000", "NGN 9,600,000", "9,600,000"])
+def test_numeric_strings_with_naira_formatting(valid_application, text):
+    record = validate_record({**valid_application, "Income": text})
+    assert record.features["Income"] == 9_600_000.0
 
 
 def test_all_errors_reported_at_once(valid_application):

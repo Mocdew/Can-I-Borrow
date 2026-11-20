@@ -39,3 +39,6 @@ artifacts/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Generated synthetic Nigerian dataset (reproducible: python -m canborrow.synthetic_ng)
+data/*.csv

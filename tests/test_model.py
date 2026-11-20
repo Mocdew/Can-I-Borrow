@@ -15,7 +15,7 @@ from canborrow.explain import Attributor
 from canborrow.features import to_model_frame
 from canborrow.metrics import evaluate
 from canborrow.policy import EXCLUDED_FROM_MODEL, assert_no_prohibited_features
-from canborrow.predictor import UnknownModelError
+from canborrow.predictor import TIER_RISK_TEXT, UnknownModelError, verdict_for
 from canborrow.schema import ValidationError, validate_record
 
 MODELS = ["logistic_regression", "lightgbm"]
@@ -142,17 +142,17 @@ def test_explanations_track_the_actual_input(predictor, valid_application):
     weak = {
         **valid_application,
         "CreditScore": 420,
-        "Income": 22_000,
-        "LoanAmount": 90_000,
-        "InterestRate": 26.0,
+        "Income": 1_200_000,
+        "LoanAmount": 5_000_000,
+        "InterestRate": 60.0,
         "DTIRatio": 0.82,
     }
     strong = {
         **valid_application,
         "CreditScore": 820,
-        "Income": 240_000,
-        "LoanAmount": 15_000,
-        "InterestRate": 4.0,
+        "Income": 30_000_000,
+        "LoanAmount": 800_000,
+        "InterestRate": 18.0,
         "DTIRatio": 0.08,
     }
     weak_result = predictor.predict_single(weak, model_key="lightgbm")
@@ -198,12 +198,43 @@ def test_decision_uses_the_versioned_threshold(predictor, valid_application):
     assert result["decision_policy"]["threshold"] == selected.policy.threshold
 
 
+APPROVING_VERDICTS = {"Loan Approved", "Conditional Approval"}
+
+
+@pytest.mark.parametrize("tier", list(TIER_RISK_TEXT))
+@pytest.mark.parametrize("decision", [0, 1])
+def test_verdict_never_contradicts_the_decision(tier, decision):
+    verdict, description = verdict_for(tier, decision)
+    assert (verdict in APPROVING_VERDICTS) == (decision == 0)
+    assert "below the decision threshold" in description if decision == 0 else (
+        "at or above the decision threshold" in description
+    )
+
+
+@pytest.mark.parametrize("model", MODELS)
+def test_single_verdict_agrees_with_decision_and_batch(predictor, valid_application, model):
+    """Across the score range, the headline matches the threshold decision and
+    the status batch scoring reports for the same applicant."""
+    applicants = [{**valid_application, "CreditScore": score} for score in range(300, 851, 25)]
+    batch = predictor.predict_batch(applicants, model_key=model)["results"]
+
+    decisions = set()
+    for applicant, batch_row in zip(applicants, batch, strict=True):
+        single = predictor.predict_single(applicant, model_key=model)
+        decisions.add(single["prediction"])
+        assert (single["verdict"] in APPROVING_VERDICTS) == (single["prediction"] == 0)
+        assert single["prediction"] == batch_row["prediction"]
+    # The sweep must straddle the threshold, or it proves nothing.
+    assert decisions == {0, 1}
+
+
 def test_financial_metrics_are_reported(predictor, valid_application):
     metrics = predictor.predict_single(valid_application, model_key="lightgbm")[
         "financial_metrics"
     ]
-    assert metrics["estimated_monthly_payment"] == pytest.approx(1104.85, abs=1.0)
-    assert metrics["monthly_income"] == pytest.approx(85_000 / 12, abs=0.01)
+    # NGN 3,000,000 over 12 months at 28% a year.
+    assert metrics["estimated_monthly_payment"] == pytest.approx(289_517.97, abs=1.0)
+    assert metrics["monthly_income"] == pytest.approx(9_600_000 / 12, abs=0.01)
     assert 0 < metrics["payment_to_income_ratio"] < 100
 
 

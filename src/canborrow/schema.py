@@ -8,6 +8,7 @@ supplied and valid, or the record is rejected with an explicit reason.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -16,10 +17,38 @@ from . import policy
 
 FieldKind = Literal["int", "float", "choice", "binary"]
 
-EDUCATION_LEVELS: tuple[str, ...] = ("High School", "Bachelor's", "Master's", "PhD")
-EMPLOYMENT_TYPES: tuple[str, ...] = ("Full-time", "Part-time", "Self-employed", "Unemployed")
-LOAN_PURPOSES: tuple[str, ...] = ("Auto", "Business", "Education", "Home", "Other")
-MARITAL_STATUSES: tuple[str, ...] = ("Divorced", "Married", "Single")
+#: Nigerian categories. Education is ordered lowest to highest attainment
+#: (it is ordinal-encoded in that order).
+EDUCATION_LEVELS: tuple[str, ...] = (
+    "Primary",
+    "Secondary (SSCE)",
+    "OND/NCE",
+    "HND/Bachelor's",
+    "Postgraduate",
+)
+EMPLOYMENT_TYPES: tuple[str, ...] = (
+    "Salaried (Private)",
+    "Civil Servant",
+    "Self-employed",
+    "Trader/Artisan",
+    "Unemployed",
+)
+LOAN_PURPOSES: tuple[str, ...] = (
+    "Business",
+    "School Fees",
+    "Rent",
+    "Auto",
+    "Home",
+    "Medical",
+    "Agriculture",
+    "Other",
+)
+MARITAL_STATUSES: tuple[str, ...] = ("Single", "Married", "Divorced", "Widowed")
+
+#: Leading currency marker stripped from numeric text input: the Naira sign,
+#: "NGN", a bare "N" before a digit (common in Nigerian writing, e.g. N50,000),
+#: or "$" from older files.
+CURRENCY_PREFIX = re.compile(r"^(?:\u20a6|NGN|N(?=\s*\d)|\$)\s*", re.IGNORECASE)
 
 TRUE_TOKENS = {"yes", "y", "true", "t", "1"}
 FALSE_TOKENS = {"no", "n", "false", "f", "0"}
@@ -53,23 +82,27 @@ class FieldSpec:
         return f"between {low} and {high}"
 
 
-#: Ranges are underwriting-plausible, not merely type-safe. A credit score of
-#: 9999 or a 900-month term is a data error and is rejected rather than scored.
+#: Ranges are underwriting-plausible for Nigerian consumer lending, not merely
+#: type-safe. Money is in Naira (NGN). A credit score of 9999 or a 900-month
+#: term is a data error and is rejected rather than scored.
 FIELD_SPECS: tuple[FieldSpec, ...] = (
     FieldSpec("Age", "int", "Applicant age in years", 18, 100),
-    FieldSpec("Income", "float", "Gross annual income", 1_000, 10_000_000),
-    FieldSpec("LoanAmount", "float", "Requested principal", 500, 5_000_000),
-    FieldSpec("CreditScore", "int", "Bureau score", 300, 850),
-    FieldSpec("MonthsEmployed", "int", "Tenure with current employer", 0, 600),
-    FieldSpec("NumCreditLines", "int", "Open credit lines", 0, 50),
-    FieldSpec("InterestRate", "float", "Annual percentage rate", 0.0, 60.0),
-    FieldSpec("LoanTerm", "int", "Term in months", 1, 480),
+    FieldSpec("Income", "float", "Gross annual income in Naira", 100_000, 5_000_000_000),
+    FieldSpec("LoanAmount", "float", "Requested principal in Naira", 10_000, 2_000_000_000),
+    FieldSpec(
+        "CreditScore", "int", "Credit bureau score (CRC, FirstCentral or CreditRegistry)", 300, 850
+    ),
+    FieldSpec("MonthsEmployed", "int", "Months in current job or business", 0, 600),
+    FieldSpec("NumCreditLines", "int", "Open loans and credit lines", 0, 50),
+    FieldSpec("InterestRate", "float", "Annual interest rate (%)", 0.0, 150.0),
+    FieldSpec("LoanTerm", "int", "Term in months", 1, 360),
     FieldSpec("DTIRatio", "float", "Debt-to-income ratio as a fraction", 0.0, 1.0),
-    FieldSpec("Education", "choice", "Highest attainment", choices=EDUCATION_LEVELS),
+    FieldSpec("Education", "choice", "Highest qualification", choices=EDUCATION_LEVELS),
     FieldSpec("EmploymentType", "choice", "Employment category", choices=EMPLOYMENT_TYPES),
     FieldSpec("LoanPurpose", "choice", "Stated purpose", choices=LOAN_PURPOSES),
-    FieldSpec("HasMortgage", "binary", "Existing mortgage"),
-    FieldSpec("HasCoSigner", "binary", "Co-signer on the application"),
+    FieldSpec("HasMortgage", "binary", "Existing mortgage or housing loan (e.g. NHF)"),
+    # Key kept as HasCoSigner for API compatibility; in Nigeria this is a guarantor.
+    FieldSpec("HasCoSigner", "binary", "Verified guarantor on the application"),
     # Collected for disparate-impact monitoring only. `scored=False` keeps these
     # out of the model matrix; see canborrow.policy.
     FieldSpec(
@@ -102,7 +135,7 @@ def _coerce_number(value: Any, spec: FieldSpec) -> float:
     if isinstance(value, bool):
         raise ValueError(f"{spec.name} must be numeric, received a boolean")
     if isinstance(value, str):
-        text = value.strip().replace(",", "").replace("$", "").rstrip("%")
+        text = CURRENCY_PREFIX.sub("", value.strip().replace(",", "")).rstrip("%")
         if not text:
             raise ValueError(f"{spec.name} is empty")
         number = float(text)

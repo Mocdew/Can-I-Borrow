@@ -52,8 +52,8 @@ def load_dataset(path: Path | None = None) -> pd.DataFrame:
     source = Path(path) if path is not None else config.DATA_PATH
     if not source.exists():
         raise FileNotFoundError(
-            f"Dataset not found at {source}. Set CANBORROW_DATA or place Loan_default.csv "
-            "in the project root."
+            f"Dataset not found at {source}. Generate the synthetic Nigerian dataset with "
+            "`python -m canborrow.synthetic_ng`, or set CANBORROW_DATA to your own loan book."
         )
     frame = pd.read_csv(source)
     required = set(MODEL_INPUT_COLUMNS) | {config.TARGET_COLUMN}
