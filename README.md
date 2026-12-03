@@ -489,6 +489,8 @@ src/canborrow/
 templates/           Interface markup
 static/              Stylesheet and application script
 tests/               106 tests
+docs/                Technical review slides
+*.ipynb              Exploration and model-review notebooks (run from the repo root)
 ```
 
 ---
